@@ -801,6 +801,16 @@ export default function App() {
               </div>
             </>
           )}
+
+          <footer className="safe-bottom mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-4 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+            <span>All image &amp; PDF processing happens privately on your device.</span>
+            <a
+              href="./privacy.html"
+              className="font-semibold text-blue-600 transition-colors hover:text-blue-700 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
+            >
+              Privacy Policy
+            </a>
+          </footer>
         </main>
       </div>
 
