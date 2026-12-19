@@ -2,7 +2,6 @@
   "appId": "com.pixelpro.imageresizer",
   "appName": "PixelPro",
   "webDir": "dist",
-  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https"
   },
