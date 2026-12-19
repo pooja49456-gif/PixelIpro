@@ -82,6 +82,20 @@ jobs:
 
           manifest_path.write_text(content, encoding="utf-8")
 
+          # 1b. Bump minSdkVersion from 23 to 24 (required by Google Play automatic protection)
+          vars_path = Path("android/variables.gradle")
+          if vars_path.exists():
+              vars_text = vars_path.read_text(encoding="utf-8")
+              vars_text = vars_text.replace("minSdkVersion = 23", "minSdkVersion = 24")
+              vars_path.write_text(vars_text, encoding="utf-8")
+              print("Updated variables.gradle minSdkVersion to 24.")
+
+          app_gradle_path = Path("android/app/build.gradle")
+          if app_gradle_path.exists():
+              ag_text = app_gradle_path.read_text(encoding="utf-8")
+              ag_text = ag_text.replace("minSdkVersion 23", "minSdkVersion 24")
+              app_gradle_path.write_text(ag_text, encoding="utf-8")
+
           # 2. Ensure file_paths.xml allows cache directory sharing
           fp_path = Path("android/app/src/main/res/xml/file_paths.xml")
           if fp_path.exists():
