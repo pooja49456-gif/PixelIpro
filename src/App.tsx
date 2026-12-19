@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
+  CheckCircle2,
   FileDown,
   FileText,
   Gauge,
@@ -18,6 +20,7 @@ import { DropZone } from './components/DropZone';
 import { OnlineGate } from './components/OnlineGate';
 import { PdfWorkspace } from './components/PdfWorkspace';
 import { PreviewStage } from './components/PreviewStage';
+import { syncNativeStatusBar } from './utils/nativeFiles';
 import { DEFAULT_SETTINGS } from './data/presets';
 import type {
   BatchOptions,
@@ -160,17 +163,37 @@ export default function App() {
   const itemsRef = useRef<ImageItem[]>([]);
   itemsRef.current = items;
 
-  // Sync dark mode class on <html>
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // Sync dark mode class on <html> and native Android status bar
   useEffect(() => {
     const root = document.documentElement;
     if (darkMode) root.classList.add('dark');
     else root.classList.remove('dark');
+    syncNativeStatusBar(darkMode);
     try {
       localStorage.setItem('pixelpro-theme', darkMode ? 'dark' : 'light');
     } catch {
       // ignore storage errors
     }
   }, [darkMode]);
+
+  // Listen for save/share toast notifications
+  useEffect(() => {
+    let timer: number | undefined;
+    const onNotice = (e: Event) => {
+      const custom = e as CustomEvent<{ type: 'success' | 'error'; message: string }>;
+      if (!custom.detail?.message) return;
+      setToast(custom.detail);
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => setToast(null), 4000);
+    };
+    window.addEventListener('pixelpro:notice', onNotice);
+    return () => {
+      window.removeEventListener('pixelpro:notice', onNotice);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, []);
 
   // Cleanup object URLs on unmount
   useEffect(() => {
@@ -478,8 +501,9 @@ export default function App() {
   return (
     <OnlineGate>
       <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors duration-150 dark:bg-slate-950 dark:text-slate-100">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 dark:border-slate-800 dark:bg-slate-900/95">
+      {/* Top Bar (respects Android status bar & notch safe area) */}
+      <header className="safe-top sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-700/80 bg-gradient-to-b from-blue-500 via-blue-600 to-violet-600 text-white shadow-[0_3px_0_#3730a3,inset_0_1px_0_rgba(255,255,255,0.4)]">
             <Maximize2 className="h-4 w-4" strokeWidth={2.5} />
@@ -528,6 +552,7 @@ export default function App() {
             <span className="hidden sm:inline">Upload Images</span>
             <span className="sm:hidden">Upload</span>
           </button>
+        </div>
         </div>
       </header>
 
@@ -778,6 +803,35 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* Save / Share Confirmation Toast */}
+      {toast && (
+        <div
+          role="status"
+          className={`safe-bottom fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-semibold text-white shadow-lg backdrop-blur-sm sm:text-sm ${
+            toast.type === 'success'
+              ? 'border-emerald-600 bg-emerald-800'
+              : 'border-red-600 bg-red-800'
+          }`}
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-300" />
+            )}
+            <span className="truncate">{toast.message}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+            className="shrink-0 rounded-md p-1 text-white/80 hover:bg-white/15 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
     </div>
     </OnlineGate>
   );

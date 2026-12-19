@@ -99,6 +99,14 @@ input[type="range"].studio-slider::-moz-range-thumb {
   }
 }
 
+/* Safe-area padding helpers for Android/iOS status & navigation bars */
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* Subtle custom scrollbars */
 .thin-scroll::-webkit-scrollbar {
   width: 6px;

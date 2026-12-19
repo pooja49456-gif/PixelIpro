@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, FileText, Loader2, Lock, Unlock } from 'lucide-react';
+import { Download, FileText, Loader2, Lock, Share2, Unlock } from 'lucide-react';
 import {
   COMPRESSION_PRESETS,
   FILE_SIZE_PRESETS,
@@ -21,6 +21,7 @@ import {
   getSavingsPercent,
   getTransformedDimensions,
 } from '../utils/imageEngine';
+import { shareFileSmart } from '../utils/nativeFiles';
 import { exportImagesToPdf } from '../utils/pdfExport';
 
 interface ControlPanelProps {
@@ -112,12 +113,25 @@ export function ControlPanel({
   };
 
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const handleDownload = () => {
     if (!item.processed) return;
     const ext = FORMAT_META[item.processed.format].ext;
     const clean = customFilename.trim().replace(/\.[a-z0-9]+$/i, '') || `${item.baseName}${settings.filenameSuffix}`;
     downloadBlob(item.processed.blob, `${clean}.${ext}`);
+  };
+
+  const handleShareImage = async () => {
+    if (!item.processed || sharing) return;
+    setSharing(true);
+    try {
+      const ext = FORMAT_META[item.processed.format].ext;
+      const clean = customFilename.trim().replace(/\.[a-z0-9]+$/i, '') || `${item.baseName}${settings.filenameSuffix}`;
+      await shareFileSmart(item.processed.blob, `${clean}.${ext}`, `${clean}.${ext}`);
+    } finally {
+      setSharing(false);
+    }
   };
 
   const handleExportSinglePdf = async () => {
@@ -790,24 +804,35 @@ export function ControlPanel({
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={handleExportSinglePdf}
-          disabled={exportingPdf || isProcessing}
-          className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-400 hover:bg-blue-50/70 hover:text-blue-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
-        >
-          {exportingPdf ? (
-            <>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={handleShareImage}
+            disabled={!processed || isProcessing || sharing}
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-gradient-to-b from-emerald-500 to-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-[0_3px_0_#047857,inset_0_1px_0_rgba(255,255,255,0.3)] transition-all hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_#047857] disabled:opacity-50 dark:border-emerald-800"
+          >
+            {sharing ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Creating PDF...
-            </>
-          ) : (
-            <>
+            ) : (
+              <Share2 className="h-3.5 w-3.5" />
+            )}
+            Share
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportSinglePdf}
+            disabled={exportingPdf || isProcessing}
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-gradient-to-b from-rose-500 to-rose-600 px-3 py-2 text-xs font-bold text-white shadow-[0_3px_0_#be123c,inset_0_1px_0_rgba(255,255,255,0.3)] transition-all hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_#be123c] disabled:opacity-50 dark:border-rose-800"
+          >
+            {exportingPdf ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
               <FileText className="h-3.5 w-3.5" />
-              Image to PDF
-            </>
-          )}
-        </button>
+            )}
+            To PDF
+          </button>
+        </div>
 
         <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
           <span>

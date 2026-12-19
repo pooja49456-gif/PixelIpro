@@ -39,9 +39,9 @@ jobs:
       - name: Install project dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Install Capacitor & AdMob packages (v7 compatible)
+      - name: Install Capacitor, StatusBar & AdMob packages (v7 compatible)
         run: |
-          npm install --legacy-peer-deps @capacitor/core@7 @capacitor/android@7 @capacitor/network@7 @capacitor-community/admob@7
+          npm install --legacy-peer-deps @capacitor/core@7 @capacitor/android@7 @capacitor/network@7 @capacitor/status-bar@7 @capacitor-community/admob@7
           npm install --legacy-peer-deps -D @capacitor/cli@7
 
       - name: Build web app
@@ -53,20 +53,22 @@ jobs:
             npx cap add android
           fi
 
-      - name: Configure Android permissions & AdMob test App ID
+      - name: Configure Android manifest, status bar safe area, MediaStore gallery saver & Share plugin
         run: |
           python3 - << 'EOF'
           from pathlib import Path
 
+          # 1. Update AndroidManifest.xml (permissions + AdMob test App ID)
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest_path.read_text(encoding="utf-8")
 
-          for perm in [
-              'android.permission.INTERNET',
-              'android.permission.ACCESS_NETWORK_STATE',
-          ]:
-              tag = f'<uses-permission android:name="{perm}" />'
-              if perm not in content:
+          perms = [
+              ('<uses-permission android:name="android.permission.INTERNET" />', 'android.permission.INTERNET'),
+              ('<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />', 'android.permission.ACCESS_NETWORK_STATE'),
+              ('<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />', 'android.permission.WRITE_EXTERNAL_STORAGE'),
+          ]
+          for tag, key in perms:
+              if key not in content:
                   content = content.replace("</manifest>", f"    {tag}\n</manifest>")
 
           admob_key = "com.google.android.gms.ads.APPLICATION_ID"
@@ -79,7 +81,253 @@ jobs:
               content = content.replace("</application>", f"{meta_tag}    </application>")
 
           manifest_path.write_text(content, encoding="utf-8")
-          print("Updated AndroidManifest.xml successfully.")
+
+          # 2. Ensure file_paths.xml allows cache directory sharing
+          fp_path = Path("android/app/src/main/res/xml/file_paths.xml")
+          if fp_path.exists():
+              fp_content = fp_path.read_text(encoding="utf-8")
+              if "<cache-path" not in fp_content:
+                  fp_content = fp_content.replace(
+                      "</paths>",
+                      '    <cache-path name="shared_cache" path="." />\n</paths>'
+                  )
+                  fp_path.write_text(fp_content, encoding="utf-8")
+
+          # 3. Create native Java plugin for saving images to Gallery (Pictures/PixelPro),
+          #    documents (PDF/ZIP) to Downloads/PixelPro, and sharing via WhatsApp/system sheet
+          pkg_dir = Path("android/app/src/main/java/com/pixelpro/imageresizer")
+          pkg_dir.mkdir(parents=True, exist_ok=True)
+
+          plugin_code = """package com.pixelpro.imageresizer;
+
+          import android.content.ContentResolver;
+          import android.content.ContentValues;
+          import android.content.Intent;
+          import android.media.MediaScannerConnection;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import androidx.core.content.FileProvider;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+
+          @CapacitorPlugin(name = "PixelProFiles")
+          public class PixelProFilesPlugin extends Plugin {
+
+              private String sanitize(String name) {
+                  if (name == null || name.trim().isEmpty()) {
+                      return "pixelpro-" + System.currentTimeMillis();
+                  }
+                  StringBuilder sb = new StringBuilder();
+                  String invalid = "<>:\"/|?*\\\\";
+                  for (int i = 0; i < name.length(); i++) {
+                      char ch = name.charAt(i);
+                      if (ch < 32 || invalid.indexOf(ch) >= 0) {
+                          sb.append('-');
+                      } else {
+                          sb.append(ch);
+                      }
+                  }
+                  String out = sb.toString().trim();
+                  return out.isEmpty() ? "pixelpro-" + System.currentTimeMillis() : out;
+              }
+
+              @PluginMethod
+              public void saveFile(PluginCall call) {
+                  String base64 = call.getString("base64");
+                  String rawName = call.getString("filename", "pixelpro-file");
+                  String mimeType = call.getString("mimeType", "application/octet-stream");
+                  String kind = call.getString("kind", "image");
+
+                  if (base64 == null || base64.isEmpty()) {
+                      call.reject("Missing file data.");
+                      return;
+                  }
+
+                  String filename = sanitize(rawName);
+                  boolean isImage = "image".equalsIgnoreCase(kind) || (mimeType != null && mimeType.startsWith("image/"));
+
+                  try {
+                      byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                          ContentResolver resolver = getContext().getContentResolver();
+                          ContentValues values = new ContentValues();
+                          values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+                          values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                          values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+                          Uri collection;
+                          String relativePath;
+                          String locationLabel;
+
+                          if (isImage) {
+                              collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                              relativePath = Environment.DIRECTORY_PICTURES + "/PixelPro";
+                              locationLabel = "Gallery (Pictures/PixelPro)";
+                          } else {
+                              collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                              relativePath = Environment.DIRECTORY_DOWNLOADS + "/PixelPro";
+                              locationLabel = "Downloads/PixelPro";
+                          }
+
+                          values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
+                          Uri uri = resolver.insert(collection, values);
+                          if (uri == null) {
+                              call.reject("Could not create destination file.");
+                              return;
+                          }
+
+                          try (OutputStream out = resolver.openOutputStream(uri)) {
+                              if (out == null) {
+                                  call.reject("Could not open output stream.");
+                                  return;
+                              }
+                              out.write(bytes);
+                              out.flush();
+                          }
+
+                          values.clear();
+                          values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                          resolver.update(uri, values, null, null);
+
+                          JSObject ret = new JSObject();
+                          ret.put("uri", uri.toString());
+                          ret.put("location", locationLabel);
+                          call.resolve(ret);
+                      } else {
+                          File baseDir = isImage
+                              ? Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+                              : Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                          File outDir = new File(baseDir, "PixelPro");
+                          if (!outDir.exists() && !outDir.mkdirs()) {
+                              outDir = getContext().getExternalFilesDir(isImage ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS);
+                          }
+                          File outFile = new File(outDir, filename);
+                          try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                              fos.write(bytes);
+                              fos.flush();
+                          }
+                          MediaScannerConnection.scanFile(
+                              getContext(),
+                              new String[]{outFile.getAbsolutePath()},
+                              new String[]{mimeType},
+                              null
+                          );
+                          JSObject ret = new JSObject();
+                          ret.put("uri", Uri.fromFile(outFile).toString());
+                          ret.put("location", isImage ? "Gallery (Pictures/PixelPro)" : "Downloads/PixelPro");
+                          call.resolve(ret);
+                      }
+                  } catch (Exception e) {
+                      call.reject("Failed to save file: " + e.getMessage(), e);
+                  }
+              }
+
+              @PluginMethod
+              public void shareFile(PluginCall call) {
+                  String base64 = call.getString("base64");
+                  String rawName = call.getString("filename", "pixelpro-share");
+                  String mimeType = call.getString("mimeType", "application/octet-stream");
+                  String title = call.getString("title", "Share from PixelPro");
+
+                  if (base64 == null || base64.isEmpty()) {
+                      call.reject("Missing file data.");
+                      return;
+                  }
+
+                  try {
+                      byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                      File cacheDir = new File(getContext().getCacheDir(), "shared");
+                      if (!cacheDir.exists()) {
+                          cacheDir.mkdirs();
+                      }
+                      File shareFile = new File(cacheDir, sanitize(rawName));
+                      try (FileOutputStream fos = new FileOutputStream(shareFile)) {
+                          fos.write(bytes);
+                          fos.flush();
+                      }
+
+                      Uri contentUri = FileProvider.getUriForFile(
+                          getContext(),
+                          getContext().getPackageName() + ".fileprovider",
+                          shareFile
+                      );
+
+                      Intent intent = new Intent(Intent.ACTION_SEND);
+                      intent.setType(mimeType);
+                      intent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                      intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                      Intent chooser = Intent.createChooser(intent, title);
+                      chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      getActivity().runOnUiThread(() -> getContext().startActivity(chooser));
+
+                      JSObject ret = new JSObject();
+                      ret.put("shared", true);
+                      call.resolve(ret);
+                  } catch (Exception e) {
+                      call.reject("Failed to share file: " + e.getMessage(), e);
+                  }
+              }
+          }
+          """
+          (pkg_dir / "PixelProFilesPlugin.java").write_text(
+              "\n".join(line[10:] if line.startswith("          ") else line for line in plugin_code.splitlines()),
+              encoding="utf-8"
+          )
+
+          # 4. Update MainActivity.java to register PixelProFilesPlugin and apply exact system bar insets
+          #    so header NEVER hides behind network signal / status bar on Android 7-15+
+          main_activity_code = """package com.pixelpro.imageresizer;
+
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.View;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(PixelProFilesPlugin.class);
+                  super.onCreate(savedInstanceState);
+
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  getWindow().setStatusBarColor(Color.parseColor("#0F172A"));
+                  getWindow().setNavigationBarColor(Color.parseColor("#0F172A"));
+
+                  View contentView = findViewById(android.R.id.content);
+                  if (contentView != null) {
+                      contentView.setBackgroundColor(Color.parseColor("#0F172A"));
+                      ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
+                          Insets insets = windowInsets.getInsets(
+                              WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                          );
+                          v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+                          return WindowInsetsCompat.CONSUMED;
+                      });
+                  }
+              }
+          }
+          """
+          (pkg_dir / "MainActivity.java").write_text(
+              "\n".join(line[10:] if line.startswith("          ") else line for line in main_activity_code.splitlines()),
+              encoding="utf-8"
+          )
+
+          print("Configured AndroidManifest, PixelProFilesPlugin, and MainActivity successfully.")
           EOF
 
       - name: Sync Capacitor Android project

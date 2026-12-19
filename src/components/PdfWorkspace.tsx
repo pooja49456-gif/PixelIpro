@@ -4,12 +4,14 @@ import {
   ArrowUp,
   FileText,
   Loader2,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import type { ImageItem } from '../types/image';
 import { formatBytes } from '../utils/imageEngine';
 import {
   exportImagesToPdf,
+  shareImagesAsPdf,
   type PdfExportOptions,
   type PdfMargin,
   type PdfOrientation,
@@ -46,11 +48,13 @@ export function PdfWorkspace({
     filename: 'pixelpro-document',
   });
   const [exporting, setExporting] = useState(false);
+  const [sharingPdf, setSharingPdf] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [lastResult, setLastResult] = useState<{
     filename: string;
     size: number;
     pages: number;
+    location: string;
   } | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -70,6 +74,23 @@ export function PdfWorkspace({
       setLocalError(err instanceof Error ? err.message : 'PDF export failed.');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleSharePdf = async () => {
+    if (items.length === 0 || sharingPdf) return;
+    setSharingPdf(true);
+    setLocalError(null);
+    setProgress({ done: 0, total: items.length });
+
+    try {
+      await shareImagesAsPdf(items, options, (done, total) => {
+        setProgress({ done, total });
+      });
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Could not share PDF.');
+    } finally {
+      setSharingPdf(false);
     }
   };
 
@@ -311,31 +332,52 @@ export function PdfWorkspace({
               </div>
             </label>
 
-            {/* Primary Download PDF Button */}
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={exporting || items.length === 0}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-50"
-            >
-              {exporting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Creating PDF ({progress.done}/{progress.total})
-                </>
-              ) : (
-                <>
-                  <FileText className="h-4 w-4" />
-                  Download PDF ({items.length} {items.length === 1 ? 'page' : 'pages'})
-                </>
-              )}
-            </button>
+            {/* Primary Download & Share PDF Buttons */}
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={exporting || sharingPdf || items.length === 0}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-blue-700 bg-gradient-to-b from-blue-500 via-blue-600 to-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_3px_0_#1e3a8a,inset_0_1px_0_rgba(255,255,255,0.35)] transition-all hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_#1e3a8a] disabled:opacity-50"
+              >
+                {exporting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Creating PDF ({progress.done}/{progress.total})
+                  </>
+                ) : (
+                  <>
+                    <FileText className="h-4 w-4" />
+                    Save PDF ({items.length} {items.length === 1 ? 'page' : 'pages'})
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSharePdf}
+                disabled={exporting || sharingPdf || items.length === 0}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-gradient-to-b from-emerald-500 to-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-[0_3px_0_#047857,inset_0_1px_0_rgba(255,255,255,0.3)] transition-all hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_#047857] disabled:opacity-50"
+              >
+                {sharingPdf ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Preparing PDF...
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="h-4 w-4" />
+                    Share PDF (WhatsApp / Apps)
+                  </>
+                )}
+              </button>
+            </div>
 
             {lastResult && (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-                Saved <span className="font-mono">{lastResult.filename}</span> ·{' '}
-                <span className="font-mono tabular-nums">{formatBytes(lastResult.size)}</span> ·{' '}
-                {lastResult.pages} {lastResult.pages === 1 ? 'page' : 'pages'}
+                Saved <span className="font-mono">{lastResult.filename}</span> to{' '}
+                <span className="font-semibold">{lastResult.location}</span> ·{' '}
+                <span className="font-mono tabular-nums">{formatBytes(lastResult.size)}</span>
               </div>
             )}
           </aside>

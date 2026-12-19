@@ -6,6 +6,7 @@ import {
   FolderArchive,
   Loader2,
   Play,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import { FILE_SIZE_PRESETS, FORMAT_META, PIXEL_PRESETS } from '../data/presets';
@@ -21,6 +22,7 @@ import {
   formatBytes,
   getSavingsPercent,
 } from '../utils/imageEngine';
+import { shareFileSmart } from '../utils/nativeFiles';
 import { exportImagesToPdf } from '../utils/pdfExport';
 import { DropZone } from './DropZone';
 
@@ -575,8 +577,18 @@ export function BatchWorkspace({
                           <button
                             type="button"
                             disabled={!p}
+                            onClick={() => p && void shareFileSmart(p.blob, p.outputName, p.outputName)}
+                            title="Share image"
+                            aria-label={`Share ${item.name}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 transition-colors hover:bg-emerald-50 disabled:opacity-35 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+                          >
+                            <Share2 className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!p}
                             onClick={() => p && downloadBlob(p.blob, p.outputName)}
-                            title="Download image"
+                            title="Save image"
                             aria-label={`Download ${item.name}`}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-blue-600 transition-colors hover:bg-blue-50 disabled:opacity-35 dark:text-blue-400 dark:hover:bg-blue-950/50"
                           >

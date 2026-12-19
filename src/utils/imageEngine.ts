@@ -8,6 +8,7 @@ import type {
   ProcessedResult,
   ProcessingSettings,
 } from '../types/image';
+import { saveFileSmart } from './nativeFiles';
 
 const MAX_CANVAS_DIM = 8192;
 
@@ -642,14 +643,10 @@ export async function processImage(
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const isImage =
+    blob.type.startsWith('image/') ||
+    /\.(jpe?g|png|webp|gif|bmp)$/i.test(filename);
+  void saveFileSmart(blob, filename, isImage ? 'image' : 'document');
 }
 
 export async function downloadImagesAsZip(
@@ -677,5 +674,6 @@ export async function downloadImagesAsZip(
   );
 
   const safeZip = sanitizeFilename(zipFilename.replace(/\.zip$/i, '')) || 'pixelpro-images';
-  downloadBlob(zipBlob, `${safeZip}.zip`);
+  const typedZip = new Blob([zipBlob], { type: 'application/zip' });
+  await saveFileSmart(typedZip, `${safeZip}.zip`, 'document');
 }

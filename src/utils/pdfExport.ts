@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import type { ImageItem } from '../types/image';
 import { loadHtmlImage, sanitizeFilename } from './imageEngine';
+import { saveFileSmart, shareFileSmart } from './nativeFiles';
 
 export type PdfPageSize = 'a4' | 'letter' | 'fit';
 export type PdfOrientation = 'auto' | 'portrait' | 'landscape';
@@ -59,11 +60,11 @@ async function preparePdfImage(
   return { dataUrl, format: 'JPEG', width: w, height: h };
 }
 
-export async function exportImagesToPdf(
+async function buildPdfBlob(
   items: ImageItem[],
   options: PdfExportOptions,
   onProgress?: (done: number, total: number) => void
-): Promise<{ filename: string; size: number; pages: number }> {
+): Promise<{ filename: string; blob: Blob; pages: number }> {
   if (items.length === 0) {
     throw new Error('Add at least one image before exporting to PDF.');
   }
@@ -142,12 +143,39 @@ export async function exportImagesToPdf(
   const cleanName =
     sanitizeFilename(options.filename.replace(/\.pdf$/i, '').trim()) || 'pixelpro-images';
   const finalName = `${cleanName}.pdf`;
-  const pdfBlob = doc.output('blob');
-  doc.save(finalName);
+  const rawBlob = doc.output('blob');
+  const pdfBlob = new Blob([rawBlob], { type: 'application/pdf' });
 
   return {
     filename: finalName,
-    size: pdfBlob.size,
+    blob: pdfBlob,
     pages: items.length,
   };
+}
+
+export async function exportImagesToPdf(
+  items: ImageItem[],
+  options: PdfExportOptions,
+  onProgress?: (done: number, total: number) => void
+): Promise<{ filename: string; size: number; pages: number; location: string }> {
+  const { filename, blob, pages } = await buildPdfBlob(items, options, onProgress);
+  const outcome = await saveFileSmart(blob, filename, 'document');
+  if (!outcome.ok) {
+    throw new Error(outcome.message);
+  }
+  return {
+    filename,
+    size: blob.size,
+    pages,
+    location: outcome.location,
+  };
+}
+
+export async function shareImagesAsPdf(
+  items: ImageItem[],
+  options: PdfExportOptions,
+  onProgress?: (done: number, total: number) => void
+): Promise<void> {
+  const { filename, blob } = await buildPdfBlob(items, options, onProgress);
+  await shareFileSmart(blob, filename, filename);
 }
