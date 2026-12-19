@@ -127,10 +127,9 @@ jobs:
                       return "pixelpro-" + System.currentTimeMillis();
                   }
                   StringBuilder sb = new StringBuilder();
-                  String invalid = "<>:\"/|?*\\\\";
                   for (int i = 0; i < name.length(); i++) {
                       char ch = name.charAt(i);
-                      if (ch < 32 || invalid.indexOf(ch) >= 0) {
+                      if (ch < 32 || ch == '<' || ch == '>' || ch == ':' || ch == '"' || ch == '/' || ch == '|' || ch == '?' || ch == '*' || ch == (char) 92) {
                           sb.append('-');
                       } else {
                           sb.append(ch);
