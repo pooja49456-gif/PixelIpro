@@ -24,16 +24,25 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify pre-installed Android SDK
+        run: |
+          if [ -z "$ANDROID_HOME" ] && [ -d "/usr/local/lib/android/sdk" ]; then
+            echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+            echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          fi
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "Using Android SDK at: $SDK_DIR"
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
 
       - name: Install project dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Install Capacitor & AdMob packages
+      - name: Install Capacitor & AdMob packages (v7 compatible)
         run: |
-          npm install --legacy-peer-deps @capacitor/core @capacitor/android @capacitor/network @capacitor-community/admob
-          npm install --legacy-peer-deps -D @capacitor/cli
+          npm install --legacy-peer-deps @capacitor/core@7 @capacitor/android@7 @capacitor/network@7 @capacitor-community/admob@7
+          npm install --legacy-peer-deps -D @capacitor/cli@7
 
       - name: Build web app
         run: npm run build
