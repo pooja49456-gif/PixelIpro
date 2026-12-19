@@ -34,6 +34,7 @@ jobs:
           echo "Using Android SDK at: $SDK_DIR"
           if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
             yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+            "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null 2>&1 || true
           fi
 
       - name: Install project dependencies
@@ -82,19 +83,28 @@ jobs:
 
           manifest_path.write_text(content, encoding="utf-8")
 
-          # 1b. Bump minSdkVersion from 23 to 24 (required by Google Play automatic protection)
+          # 1b. Configure SDK versions for Google Play (minSdk 24, compile/targetSdk 36)
+          import re as _re
           vars_path = Path("android/variables.gradle")
           if vars_path.exists():
               vars_text = vars_path.read_text(encoding="utf-8")
-              vars_text = vars_text.replace("minSdkVersion = 23", "minSdkVersion = 24")
+              vars_text = _re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 24", vars_text)
+              vars_text = _re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", vars_text)
+              vars_text = _re.sub(r"targetSdkVersion\s*=\s*\d+", "targetSdkVersion = 36", vars_text)
               vars_path.write_text(vars_text, encoding="utf-8")
-              print("Updated variables.gradle minSdkVersion to 24.")
+              print("Updated variables.gradle: minSdk=24, compileSdk=36, targetSdk=36.")
 
           app_gradle_path = Path("android/app/build.gradle")
           if app_gradle_path.exists():
               ag_text = app_gradle_path.read_text(encoding="utf-8")
-              ag_text = ag_text.replace("minSdkVersion 23", "minSdkVersion 24")
+              ag_text = _re.sub(r"minSdkVersion\s+\d+", "minSdkVersion 24", ag_text)
+              ag_text = _re.sub(r"compileSdkVersion\s+\d+", "compileSdkVersion 36", ag_text)
+              ag_text = _re.sub(r"compileSdk\s+\d+", "compileSdk 36", ag_text)
+              ag_text = _re.sub(r"targetSdkVersion\s+\d+", "targetSdkVersion 36", ag_text)
+              ag_text = _re.sub(r"versionCode\s+\d+", "versionCode 2", ag_text)
+              ag_text = _re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.1"', ag_text)
               app_gradle_path.write_text(ag_text, encoding="utf-8")
+              print("Updated app/build.gradle: versionCode=2, versionName=1.0.1, targetSdk=36.")
 
           # 2. Ensure file_paths.xml allows cache directory sharing
           fp_path = Path("android/app/src/main/res/xml/file_paths.xml")
