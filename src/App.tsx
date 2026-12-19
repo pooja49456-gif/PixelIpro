@@ -41,14 +41,80 @@ const NAV_TABS: {
   label: string;
   shortLabel: string;
   icon: typeof Maximize2;
+  activeClass: string;
+  idleIconClass: string;
+  idleHoverClass: string;
 }[] = [
-  { id: 'resizer', label: 'Image Resizer', shortLabel: 'Resizer', icon: Maximize2 },
-  { id: 'compressor', label: 'Image Compressor', shortLabel: 'Compressor', icon: Gauge },
-  { id: 'target-kb', label: 'Resize to KB', shortLabel: 'To KB', icon: FileDown },
-  { id: 'pixels', label: 'Resize to Pixels', shortLabel: 'To Pixels', icon: Scan },
-  { id: 'converter', label: 'Image Converter', shortLabel: 'Converter', icon: RefreshCw },
-  { id: 'pdf', label: 'Image to PDF', shortLabel: 'To PDF', icon: FileText },
-  { id: 'batch', label: 'Batch Processing', shortLabel: 'Batch', icon: Layers },
+  {
+    id: 'resizer',
+    label: 'Image Resizer',
+    shortLabel: 'Resizer',
+    icon: Maximize2,
+    activeClass:
+      'bg-gradient-to-b from-blue-500 to-blue-600 text-white border-blue-700 shadow-[0_4px_0_#1d4ed8,inset_0_1px_0_rgba(255,255,255,0.35)] dark:from-blue-500 dark:to-blue-600 dark:border-blue-800 dark:shadow-[0_4px_0_#1e3a8a,inset_0_1px_0_rgba(255,255,255,0.28)]',
+    idleIconClass: 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/70 dark:text-blue-400 dark:border-blue-900',
+    idleHoverClass: 'hover:border-blue-300 hover:bg-blue-50/50 dark:hover:border-blue-800 dark:hover:bg-blue-950/30',
+  },
+  {
+    id: 'compressor',
+    label: 'Image Compressor',
+    shortLabel: 'Compressor',
+    icon: Gauge,
+    activeClass:
+      'bg-gradient-to-b from-violet-500 to-violet-600 text-white border-violet-700 shadow-[0_4px_0_#6d28d9,inset_0_1px_0_rgba(255,255,255,0.35)] dark:from-violet-500 dark:to-violet-600 dark:border-violet-800 dark:shadow-[0_4px_0_#4c1d95,inset_0_1px_0_rgba(255,255,255,0.28)]',
+    idleIconClass: 'bg-violet-50 text-violet-600 border-violet-200 dark:bg-violet-950/70 dark:text-violet-400 dark:border-violet-900',
+    idleHoverClass: 'hover:border-violet-300 hover:bg-violet-50/50 dark:hover:border-violet-800 dark:hover:bg-violet-950/30',
+  },
+  {
+    id: 'target-kb',
+    label: 'Resize to KB',
+    shortLabel: 'To KB',
+    icon: FileDown,
+    activeClass:
+      'bg-gradient-to-b from-indigo-500 to-indigo-600 text-white border-indigo-700 shadow-[0_4px_0_#4338ca,inset_0_1px_0_rgba(255,255,255,0.35)] dark:from-indigo-500 dark:to-indigo-600 dark:border-indigo-800 dark:shadow-[0_4px_0_#312e81,inset_0_1px_0_rgba(255,255,255,0.28)]',
+    idleIconClass: 'bg-indigo-50 text-indigo-600 border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-400 dark:border-indigo-900',
+    idleHoverClass: 'hover:border-indigo-300 hover:bg-indigo-50/50 dark:hover:border-indigo-800 dark:hover:bg-indigo-950/30',
+  },
+  {
+    id: 'pixels',
+    label: 'Resize to Pixels',
+    shortLabel: 'To Pixels',
+    icon: Scan,
+    activeClass:
+      'bg-gradient-to-b from-sky-500 to-sky-600 text-white border-sky-700 shadow-[0_4px_0_#0369a1,inset_0_1px_0_rgba(255,255,255,0.35)] dark:from-sky-500 dark:to-sky-600 dark:border-sky-800 dark:shadow-[0_4px_0_#0c4a6e,inset_0_1px_0_rgba(255,255,255,0.28)]',
+    idleIconClass: 'bg-sky-50 text-sky-600 border-sky-200 dark:bg-sky-950/70 dark:text-sky-400 dark:border-sky-900',
+    idleHoverClass: 'hover:border-sky-300 hover:bg-sky-50/50 dark:hover:border-sky-800 dark:hover:bg-sky-950/30',
+  },
+  {
+    id: 'converter',
+    label: 'Image Converter',
+    shortLabel: 'Converter',
+    icon: RefreshCw,
+    activeClass:
+      'bg-gradient-to-b from-emerald-500 to-emerald-600 text-white border-emerald-700 shadow-[0_4px_0_#047857,inset_0_1px_0_rgba(255,255,255,0.35)] dark:from-emerald-500 dark:to-emerald-600 dark:border-emerald-800 dark:shadow-[0_4px_0_#064e3b,inset_0_1px_0_rgba(255,255,255,0.28)]',
+    idleIconClass: 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-400 dark:border-emerald-900',
+    idleHoverClass: 'hover:border-emerald-300 hover:bg-emerald-50/50 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30',
+  },
+  {
+    id: 'pdf',
+    label: 'Image to PDF',
+    shortLabel: 'To PDF',
+    icon: FileText,
+    activeClass:
+      'bg-gradient-to-b from-rose-500 to-rose-600 text-white border-rose-700 shadow-[0_4px_0_#be123c,inset_0_1px_0_rgba(255,255,255,0.35)] dark:from-rose-500 dark:to-rose-600 dark:border-rose-800 dark:shadow-[0_4px_0_#881337,inset_0_1px_0_rgba(255,255,255,0.28)]',
+    idleIconClass: 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/70 dark:text-rose-400 dark:border-rose-900',
+    idleHoverClass: 'hover:border-rose-300 hover:bg-rose-50/50 dark:hover:border-rose-800 dark:hover:bg-rose-950/30',
+  },
+  {
+    id: 'batch',
+    label: 'Batch Processing',
+    shortLabel: 'Batch',
+    icon: Layers,
+    activeClass:
+      'bg-gradient-to-b from-amber-500 to-amber-600 text-white border-amber-700 shadow-[0_4px_0_#b45309,inset_0_1px_0_rgba(255,255,255,0.35)] dark:from-amber-500 dark:to-amber-600 dark:border-amber-800 dark:shadow-[0_4px_0_#78350f,inset_0_1px_0_rgba(255,255,255,0.28)]',
+    idleIconClass: 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/70 dark:text-amber-400 dark:border-amber-900',
+    idleHoverClass: 'hover:border-amber-300 hover:bg-amber-50/50 dark:hover:border-amber-800 dark:hover:bg-amber-950/30',
+  },
 ];
 
 export default function App() {
@@ -415,8 +481,8 @@ export default function App() {
       {/* Top Bar */}
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 dark:border-slate-800 dark:bg-slate-900/95">
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm">
-            <Maximize2 className="h-4 w-4" strokeWidth={2.4} />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-700/80 bg-gradient-to-b from-blue-500 via-blue-600 to-violet-600 text-white shadow-[0_3px_0_#3730a3,inset_0_1px_0_rgba(255,255,255,0.4)]">
+            <Maximize2 className="h-4 w-4" strokeWidth={2.5} />
           </div>
           <span className="text-lg font-bold tracking-tight whitespace-nowrap text-slate-900 dark:text-white">
             PixelPro
@@ -429,7 +495,7 @@ export default function App() {
           <span>100% private</span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <input
             ref={headerInputRef}
             type="file"
@@ -448,7 +514,7 @@ export default function App() {
             onClick={() => setDarkMode((d) => !d)}
             aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             title={darkMode ? 'Light mode' : 'Dark mode'}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-300 bg-gradient-to-b from-white to-slate-100 text-slate-700 shadow-[0_3px_0_#cbd5e1,inset_0_1px_0_rgba(255,255,255,0.9)] transition-all duration-150 hover:from-slate-50 hover:to-slate-200 active:translate-y-[2px] active:shadow-[0_1px_0_#cbd5e1] dark:border-slate-700 dark:from-slate-700 dark:to-slate-800 dark:text-amber-300 dark:shadow-[0_3px_0_#0f172a,inset_0_1px_0_rgba(255,255,255,0.14)] dark:hover:from-slate-600 dark:hover:to-slate-700 dark:active:shadow-[0_1px_0_#0f172a]"
           >
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -456,7 +522,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => headerInputRef.current?.click()}
-            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border border-blue-700 bg-gradient-to-b from-blue-500 via-blue-600 to-violet-600 px-4 text-xs font-bold text-white shadow-[0_3px_0_#1e3a8a,inset_0_1px_0_rgba(255,255,255,0.4)] transition-all duration-150 hover:brightness-110 active:translate-y-[2px] active:shadow-[0_1px_0_#1e3a8a] dark:border-blue-800 dark:shadow-[0_3px_0_#0f172a,inset_0_1px_0_rgba(255,255,255,0.3)]"
           >
             <ImagePlus className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Upload Images</span>
@@ -470,7 +536,7 @@ export default function App() {
         {/* Desktop Left Sidebar */}
         <nav
           aria-label="Image tools"
-          className="hidden w-60 shrink-0 flex-col gap-1 border-r border-slate-200 bg-white p-3 lg:flex dark:border-slate-800 dark:bg-slate-900"
+          className="hidden w-64 shrink-0 flex-col gap-2.5 border-r border-slate-200 bg-slate-50/70 p-3.5 lg:flex dark:border-slate-800 dark:bg-slate-900/90"
         >
           {NAV_TABS.map((t) => {
             const Icon = t.icon;
@@ -480,18 +546,30 @@ export default function App() {
                 key={t.id}
                 type="button"
                 onClick={() => handleSelectTab(t.id)}
-                className={`flex items-center justify-between gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ${
+                className={`flex items-center justify-between gap-2.5 whitespace-nowrap rounded-xl border px-3 py-2.5 text-left text-sm font-bold transition-all duration-150 active:translate-y-[2px] ${
                   active
-                    ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
+                    ? `${t.activeClass} active:brightness-95`
+                    : `border-slate-200/90 bg-gradient-to-b from-white to-slate-50 text-slate-700 shadow-[0_3px_0_#e2e8f0,inset_0_1px_0_rgba(255,255,255,0.95)] active:shadow-[0_1px_0_#cbd5e1] dark:border-slate-700/90 dark:from-slate-800 dark:to-slate-900 dark:text-slate-200 dark:shadow-[0_3px_0_#020617,inset_0_1px_0_rgba(255,255,255,0.08)] dark:active:shadow-[0_1px_0_#020617] ${t.idleHoverClass}`
                 }`}
               >
                 <span className="flex items-center gap-2.5">
-                  <Icon className={`h-4 w-4 ${active ? 'text-blue-600 dark:text-blue-400' : ''}`} />
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                      active
+                        ? 'border-white/30 bg-white/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]'
+                        : t.idleIconClass
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={2.2} />
+                  </span>
                   {t.label}
                 </span>
                 {t.id === 'batch' && items.length > 0 && (
-                  <span className="font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500">
+                  <span
+                    className={`font-mono text-xs font-bold tabular-nums ${
+                      active ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
                     {items.length}
                   </span>
                 )}
@@ -500,8 +578,8 @@ export default function App() {
           })}
 
           {items.length > 0 && (
-            <div className="mt-auto border-t border-slate-100 pt-3 dark:border-slate-800">
-              <div className="px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <div className="mt-auto border-t border-slate-200 pt-3 dark:border-slate-800">
+              <div className="px-2 py-1.5 text-xs text-slate-500 dark:text-slate-400">
                 <p className="font-semibold text-slate-700 dark:text-slate-300">
                   {items.length} {items.length === 1 ? 'file loaded' : 'files loaded'}
                 </p>
@@ -512,7 +590,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="mt-1 w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 px-3 py-2 text-left text-xs font-semibold text-slate-600 shadow-[0_2px_0_#e2e8f0] transition-all hover:border-red-300 hover:from-red-50 hover:to-red-100/70 hover:text-red-700 active:translate-y-[1px] active:shadow-none dark:border-slate-700 dark:from-slate-800 dark:to-slate-900 dark:text-slate-300 dark:shadow-[0_2px_0_#020617] dark:hover:border-red-800 dark:hover:text-red-400"
               >
                 Clear workspace
               </button>
@@ -523,7 +601,7 @@ export default function App() {
         {/* Mobile / Tablet Horizontal Tab Bar */}
         <nav
           aria-label="Image tools mobile"
-          className="thin-scroll flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 lg:hidden dark:border-slate-800 dark:bg-slate-900"
+          className="thin-scroll flex items-center gap-2 overflow-x-auto border-b border-slate-200 bg-slate-50/90 px-3 py-3 lg:hidden dark:border-slate-800 dark:bg-slate-900/95"
         >
           {NAV_TABS.map((t) => {
             const Icon = t.icon;
@@ -533,16 +611,26 @@ export default function App() {
                 key={t.id}
                 type="button"
                 onClick={() => handleSelectTab(t.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-bold transition-all duration-150 active:translate-y-[2px] ${
                   active
-                    ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-400'
-                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                    ? t.activeClass
+                    : `border-slate-200 bg-gradient-to-b from-white to-slate-50 text-slate-700 shadow-[0_3px_0_#cbd5e1,inset_0_1px_0_rgba(255,255,255,0.9)] active:shadow-[0_1px_0_#cbd5e1] dark:border-slate-700 dark:from-slate-800 dark:to-slate-900 dark:text-slate-200 dark:shadow-[0_3px_0_#020617,inset_0_1px_0_rgba(255,255,255,0.08)] dark:active:shadow-[0_1px_0_#020617] ${t.idleHoverClass}`
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <span
+                  className={`flex h-5 w-5 items-center justify-center rounded-md border ${
+                    active ? 'border-white/30 bg-white/20 text-white' : t.idleIconClass
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" strokeWidth={2.3} />
+                </span>
                 {t.shortLabel}
                 {t.id === 'batch' && items.length > 0 && (
-                  <span className="font-mono text-[11px] tabular-nums opacity-70">
+                  <span
+                    className={`font-mono text-[11px] font-bold tabular-nums ${
+                      active ? 'text-white/90' : 'opacity-70'
+                    }`}
+                  >
                     {items.length}
                   </span>
                 )}
