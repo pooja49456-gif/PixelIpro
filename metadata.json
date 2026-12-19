@@ -1,0 +1,6 @@
+{
+  "name": "PixelPro – Image Resizer & Compressor",
+  "description": "Fast, private, client-side image resizer, compressor, target KB optimizer, format converter, crop editor, and batch ZIP processor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
