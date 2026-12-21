@@ -1,21 +1,20 @@
 /**
- * AdMob configuration template for PixelPro Android (Capacitor).
+ * Production AdMob configuration for ResizoKB / PixelPro Android (Capacitor).
  *
- * Replace the Google official TEST unit IDs below with your real
- * AdMob IDs from https://apps.admob.com before publishing to Play Store.
- *
- * Keep IS_TEST_MODE = true during development so your AdMob account
- * is never flagged for invalid test traffic.
+ * App ID is also injected into android/app/src/main/AndroidManifest.xml by
+ * .github/workflows/build-apk.yml during cloud Android builds.
  */
 export const ADMOB_CONFIG = {
-  IS_TEST_MODE: true,
+  IS_TEST_MODE: false,
 
-  // Put your real AdMob App ID inside android/app/src/main/AndroidManifest.xml
-  // Test App ID: ca-app-pub-3940256099942544~3347511713
-  ANDROID_APP_ID: 'ca-app-pub-3940256099942544~3347511713',
+  // Real AdMob App ID (contains ~)
+  ANDROID_APP_ID: 'ca-app-pub-2490433299393337~7400417094',
 
-  // Official Google Android Test Ad Unit IDs (replace before release)
-  BANNER_AD_UNIT_ID: 'ca-app-pub-3940256099942544/6300978111',
-  INTERSTITIAL_AD_UNIT_ID: 'ca-app-pub-3940256099942544/1033173712',
-  REWARDED_AD_UNIT_ID: 'ca-app-pub-3940256099942544/5224354917',
+  // Real AdMob Ad Unit IDs (contain /)
+  BANNER_AD_UNIT_ID: 'ca-app-pub-2490433299393337/4403854134',
+  INTERSTITIAL_AD_UNIT_ID: 'ca-app-pub-2490433299393337/8089461047',
+
+  // Policy-safe interstitial pacing
+  INTERSTITIAL_EVERY_N_SAVES: 2,
+  INTERSTITIAL_COOLDOWN_MS: 75_000,
 } as const;

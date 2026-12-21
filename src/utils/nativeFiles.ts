@@ -1,3 +1,5 @@
+import { maybeShowInterstitialAfterSave } from './admobService';
+
 export type SaveKind = 'image' | 'document';
 
 export interface SaveOutcome {
@@ -135,6 +137,7 @@ export async function saveFileSmart(
           ? `Saved to Gallery: ${filename}`
           : `Saved to ${location}: ${filename}`;
       emitFileNotice({ type: 'success', message });
+      maybeShowInterstitialAfterSave();
       return { ok: true, filename, location, message };
     } catch (err) {
       const msg =

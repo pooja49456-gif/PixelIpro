@@ -67,24 +67,32 @@ jobs:
               ('<uses-permission android:name="android.permission.INTERNET" />', 'android.permission.INTERNET'),
               ('<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />', 'android.permission.ACCESS_NETWORK_STATE'),
               ('<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />', 'android.permission.WRITE_EXTERNAL_STORAGE'),
+              ('<uses-permission android:name="com.google.android.gms.permission.AD_ID" />', 'com.google.android.gms.permission.AD_ID'),
           ]
           for tag, key in perms:
               if key not in content:
                   content = content.replace("</manifest>", f"    {tag}\n</manifest>")
 
+          import re as _re
           admob_key = "com.google.android.gms.ads.APPLICATION_ID"
+          real_admob_app_id = "ca-app-pub-2490433299393337~7400417094"
           if admob_key not in content:
               meta_tag = (
                   '        <meta-data\n'
                   f'            android:name="{admob_key}"\n'
-                  '            android:value="ca-app-pub-3940256099942544~3347511713" />\n'
+                  f'            android:value="{real_admob_app_id}" />\n'
               )
               content = content.replace("</application>", f"{meta_tag}    </application>")
+          else:
+              content = _re.sub(
+                  r'(android:name="com\.google\.android\.gms\.ads\.APPLICATION_ID"\s+android:value=")[^"]+(")',
+                  rf'\g<1>{real_admob_app_id}\g<2>',
+                  content,
+              )
 
           manifest_path.write_text(content, encoding="utf-8")
 
           # 1b. Configure SDK versions for Google Play (minSdk 24, compile/targetSdk 36)
-          import re as _re
           vars_path = Path("android/variables.gradle")
           if vars_path.exists():
               vars_text = vars_path.read_text(encoding="utf-8")
@@ -101,10 +109,10 @@ jobs:
               ag_text = _re.sub(r"compileSdkVersion\s+\d+", "compileSdkVersion 36", ag_text)
               ag_text = _re.sub(r"compileSdk\s+\d+", "compileSdk 36", ag_text)
               ag_text = _re.sub(r"targetSdkVersion\s+\d+", "targetSdkVersion 36", ag_text)
-              ag_text = _re.sub(r"versionCode\s+\d+", "versionCode 2", ag_text)
-              ag_text = _re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.1"', ag_text)
+              ag_text = _re.sub(r"versionCode\s+\d+", "versionCode 3", ag_text)
+              ag_text = _re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.2"', ag_text)
               app_gradle_path.write_text(ag_text, encoding="utf-8")
-              print("Updated app/build.gradle: versionCode=2, versionName=1.0.1, targetSdk=36.")
+              print("Updated app/build.gradle: versionCode=3, versionName=1.0.2, targetSdk=36.")
 
           # 2. Ensure file_paths.xml allows cache directory sharing
           fp_path = Path("android/app/src/main/res/xml/file_paths.xml")

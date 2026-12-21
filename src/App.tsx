@@ -21,6 +21,7 @@ import { OnlineGate } from './components/OnlineGate';
 import { PdfWorkspace } from './components/PdfWorkspace';
 import { PreviewStage } from './components/PreviewStage';
 import { syncNativeStatusBar } from './utils/nativeFiles';
+import { initAdMobAndShowBanner, isBannerAdActive, subscribeBannerAdState } from './utils/admobService';
 import { DEFAULT_SETTINGS } from './data/presets';
 import type {
   BatchOptions,
@@ -164,6 +165,14 @@ export default function App() {
   itemsRef.current = items;
 
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [hasBannerAd, setHasBannerAd] = useState<boolean>(() => isBannerAdActive());
+
+  // Initialize AdMob banner + interstitial preload on native Android builds
+  useEffect(() => {
+    const unsubscribe = subscribeBannerAdState(setHasBannerAd);
+    initAdMobAndShowBanner().catch(() => {});
+    return unsubscribe;
+  }, []);
 
   // Sync dark mode class on <html> and native Android status bar
   useEffect(() => {
@@ -802,10 +811,16 @@ export default function App() {
             </>
           )}
 
-          <footer className="safe-bottom mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-4 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+          <footer
+            className={`safe-bottom mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-4 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400 ${
+              hasBannerAd ? 'pb-[76px]' : ''
+            }`}
+          >
             <span>All image &amp; PDF processing happens privately on your device.</span>
             <a
-              href="./privacy.html"
+              href="https://yuvrajwebsolution.com/pixelpro-privacy/"
+              target="_blank"
+              rel="noopener noreferrer"
               className="font-semibold text-blue-600 transition-colors hover:text-blue-700 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
             >
               Privacy Policy
@@ -818,7 +833,9 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className={`safe-bottom fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-semibold text-white shadow-lg backdrop-blur-sm sm:text-sm ${
+          className={`safe-bottom fixed inset-x-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-semibold text-white shadow-lg backdrop-blur-sm sm:text-sm ${
+            hasBannerAd ? 'bottom-[78px]' : 'bottom-4'
+          } ${
             toast.type === 'success'
               ? 'border-emerald-600 bg-emerald-800'
               : 'border-red-600 bg-red-800'
